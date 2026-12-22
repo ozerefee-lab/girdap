@@ -297,26 +297,44 @@ fun MenuScreen(
                     color = Color.White.copy(alpha = 0.92f)
                 )
                 Spacer(Modifier.height(4.dp))
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color(0xBB0F172A)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = HoleCyanDark
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.VerifiedUser,
-                            contentDescription = null,
-                            tint = HoleCyan,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "${stringResource(R.string.ad_free_badge)} • 3D ARENA",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            text = "BÖLÜM ${profile.currentStage} • ${com.example.game.MapGenerator.districtNameFor(profile.selectedMapId, profile.currentStage)}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                         )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xBB0F172A)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VerifiedUser,
+                                contentDescription = null,
+                                tint = HoleCyan,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "${stringResource(R.string.ad_free_badge)} • 3D ARENA",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }
@@ -405,6 +423,14 @@ fun MenuScreen(
                                 MapId.SNOW -> stringResource(R.string.map_snow)
                                 MapId.NIGHT -> stringResource(R.string.map_night)
                                 MapId.BEACH -> stringResource(R.string.map_beach)
+                                MapId.PARIS -> stringResource(R.string.map_paris)
+                                MapId.USA -> stringResource(R.string.map_usa)
+                                MapId.ITALY -> stringResource(R.string.map_italy)
+                                MapId.LONDON -> stringResource(R.string.map_london)
+                                MapId.ISTANBUL -> stringResource(R.string.map_istanbul)
+                                MapId.MARS -> stringResource(R.string.map_mars)
+                                MapId.MOON -> stringResource(R.string.map_moon)
+                                MapId.SATURN -> stringResource(R.string.map_saturn)
                             }
                             Surface(
                                 shape = RoundedCornerShape(50),

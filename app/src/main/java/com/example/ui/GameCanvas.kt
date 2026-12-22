@@ -138,13 +138,13 @@ fun GameCanvas(
             (Random.nextFloat() - 0.5f) * 2f * engine.shakeMagnitude * (engine.shakeTimer * 3f).coerceAtMost(1f)
         } else 0f
 
-        // Dynamic 3D camera pulls smoothly higher & further as player hole grows huge!
-        val camDist = (445f / engine.camZoom.coerceIn(0.45f, 1.35f)).coerceIn(340f, 1020f)
+        // Wide, cinematic 3D camera so the view is spacious and never cramped!
+        val camDist = (680f / engine.camZoom.coerceIn(0.40f, 1.15f)).coerceIn(590f, 1520f)
         camera.configure(
             targetX = engine.camX,
             targetY = engine.camY,
             distance = camDist,
-            pitchRad = if (engine.screen == AppScreen.MENU) 0.70f else 0.82f,
+            pitchRad = if (engine.screen == AppScreen.MENU) 0.72f else 0.88f,
             screenW = size.width,
             screenH = size.height,
             shakeX = shakeX,
@@ -218,11 +218,18 @@ fun GameCanvas(
                 for (ry in w.roadCenters) {
                     if (ry < minVisY - 90f || ry > maxVisY + 90f) continue
                     for (i in -2..2) {
-                        val off = i * 22f
+                        val off = i * 21f
                         if (camera.projectInto(rx + off, ry - halfRoad - 16f, 0.3f, scratch.q0) && camera.projectInto(rx + off, ry - halfRoad + 4f, 0.3f, scratch.q1)) {
                             drawLine(stripeColor, Offset(scratch.q0[0], scratch.q0[1]), Offset(scratch.q1[0], scratch.q1[1]), strokeWidth = stripeStroke)
                         }
                         if (camera.projectInto(rx + off, ry + halfRoad - 4f, 0.3f, scratch.q0) && camera.projectInto(rx + off, ry + halfRoad + 16f, 0.3f, scratch.q1)) {
+                            drawLine(stripeColor, Offset(scratch.q0[0], scratch.q0[1]), Offset(scratch.q1[0], scratch.q1[1]), strokeWidth = stripeStroke)
+                        }
+                        // Horizontal road crosswalk stripes too!
+                        if (camera.projectInto(rx - halfRoad - 16f, ry + off, 0.3f, scratch.q0) && camera.projectInto(rx - halfRoad + 4f, ry + off, 0.3f, scratch.q1)) {
+                            drawLine(stripeColor, Offset(scratch.q0[0], scratch.q0[1]), Offset(scratch.q1[0], scratch.q1[1]), strokeWidth = stripeStroke)
+                        }
+                        if (camera.projectInto(rx + halfRoad - 4f, ry + off, 0.3f, scratch.q0) && camera.projectInto(rx + halfRoad + 16f, ry + off, 0.3f, scratch.q1)) {
                             drawLine(stripeColor, Offset(scratch.q0[0], scratch.q0[1]), Offset(scratch.q1[0], scratch.q1[1]), strokeWidth = stripeStroke)
                         }
                     }
@@ -453,13 +460,22 @@ fun GameCanvas(
                 if (hole.score > 0 && hole.score == leaderScore) {
                     drawCrown3DFast(scratch, hx, hy - 22f * density, 12f * density)
                 }
+                val sizeTag = when {
+                    hole.radius >= 135f -> "★"
+                    hole.radius >= 100f -> "2XL"
+                    hole.radius >= 72f -> "XL"
+                    hole.radius >= 52f -> "L"
+                    hole.radius >= 36f -> "M"
+                    else -> "S"
+                }
+                val displayName = "${hole.name} [$sizeTag]"
                 labelPaint.style = Paint.Style.STROKE
                 labelPaint.strokeWidth = 5f
                 labelPaint.color = android.graphics.Color.argb(210, 15, 23, 42)
-                nc.drawText(hole.name, hx, hy, labelPaint)
+                nc.drawText(displayName, hx, hy, labelPaint)
                 labelPaint.style = Paint.Style.FILL
                 labelPaint.color = if (hole.isPlayer) android.graphics.Color.rgb(255, 232, 102) else android.graphics.Color.WHITE
-                nc.drawText(hole.name, hx, hy, labelPaint)
+                nc.drawText(displayName, hx, hy, labelPaint)
             }
         }
 
@@ -666,14 +682,16 @@ private fun DrawScope.drawProp3DFast(
     val vh = prop.visualHeight * scaleMul
     val roof = tint(prop.roofColor)
     val facade = tint(prop.facadeColor)
-    val sideDark = tint(shade(prop.facadeColor, 0.76f))
+    val sideDark = tint(shade(prop.facadeColor, 0.68f))
     val accent = tint(prop.accentColor)
-    val shadow = Color(0x280B1320)
+    val shadow = Color(0x3009101C)
+    val contactShadow = Color(0x3E050911)
 
     when (prop.kind) {
         PropKind.MEGA_TOWER -> {
             if (drawShadow) {
-                drawGroundQuadFast(camera, scratch, prop.x - w * 0.48f + vh * 0.28f, prop.y - h * 0.48f + vh * 0.14f, w, h, baseZ + 0.1f, shadow)
+                drawGroundQuadFast(camera, scratch, prop.x - w * 0.52f, prop.y - h * 0.52f, w * 1.04f, h * 1.04f, baseZ + 0.08f, contactShadow)
+                drawGroundQuadFast(camera, scratch, prop.x - w * 0.46f + vh * 0.30f, prop.y - h * 0.46f + vh * 0.16f, w, h, baseZ + 0.12f, shadow)
             }
             val lowerH = vh * 0.62f
             val glassCol = if (map == MapId.NIGHT) tint(Color(0xEE38BDF8)) else tint(Color(0xC8D8F3FF))
@@ -704,12 +722,22 @@ private fun DrawScope.drawProp3DFast(
                     // Helipad & towering spire with blinking red aviation beacon!
                     if (camera.projectInto(prop.x, prop.y, upperTopZ, pBuf)) {
                         val rx = pBuf[0]; val ry = pBuf[1]; val sc = pBuf[3]
+                        val hrx = upperW * 0.22f * sc
+                        val hry = upperD * 0.15f * sc
                         drawOval(
-                            color = tint(Color(0x88FFFFFF)),
-                            topLeft = Offset(rx - upperW * 0.22f * sc, ry - upperD * 0.15f * sc),
-                            size = Size(upperW * 0.44f * sc, upperD * 0.30f * sc),
+                            color = tint(Color(0x99FFFFFF)),
+                            topLeft = Offset(rx - hrx, ry - hry),
+                            size = Size(hrx * 2f, hry * 2f),
                             style = Stroke(width = (2.6f * sc).coerceAtLeast(1.2f))
                         )
+                        // Crisp helipad 'H' marking
+                        if (drawDetails && sc > 0.35f) {
+                            val hCol = tint(Color(0xBBFFFFFF))
+                            val hs = (2.1f * sc).coerceAtLeast(1f)
+                            drawLine(hCol, Offset(rx - hrx * 0.36f, ry - hry * 0.45f), Offset(rx - hrx * 0.36f, ry + hry * 0.45f), strokeWidth = hs)
+                            drawLine(hCol, Offset(rx + hrx * 0.36f, ry - hry * 0.45f), Offset(rx + hrx * 0.36f, ry + hry * 0.45f), strokeWidth = hs)
+                            drawLine(hCol, Offset(rx - hrx * 0.36f, ry), Offset(rx + hrx * 0.36f, ry), strokeWidth = hs)
+                        }
                         if (camera.projectInto(prop.x, prop.y, upperTopZ + 62f, pBuf)) {
                             drawLine(tint(Color(0xFF475569)), Offset(rx, ry), Offset(pBuf[0], pBuf[1]), strokeWidth = (3.4f * sc).coerceAtLeast(1.6f))
                             val blinkOn = sin(time * 5.2f + prop.animPhase) > 0f
@@ -724,9 +752,12 @@ private fun DrawScope.drawProp3DFast(
                 }
             }
         }
-        PropKind.BUILDING_MID, PropKind.BUILDING_TALL, PropKind.SKYSCRAPER, PropKind.HOUSE, PropKind.KIOSK, PropKind.VENDING -> {
+        PropKind.BUILDING_MID, PropKind.BUILDING_TALL, PropKind.SKYSCRAPER, PropKind.OFFICE,
+        PropKind.HOUSE, PropKind.CAFE, PropKind.BAKERY, PropKind.MARKET, PropKind.GAS_STATION,
+        PropKind.KIOSK, PropKind.VENDING -> {
             if (drawShadow) {
-                drawGroundQuadFast(camera, scratch, prop.x - w * 0.48f + vh * 0.28f, prop.y - h * 0.48f + vh * 0.13f, w, h, baseZ + 0.1f, shadow)
+                drawGroundQuadFast(camera, scratch, prop.x - w * 0.52f, prop.y - h * 0.52f, w * 1.04f, h * 1.04f, baseZ + 0.08f, contactShadow)
+                drawGroundQuadFast(camera, scratch, prop.x - w * 0.46f + vh * 0.30f, prop.y - h * 0.46f + vh * 0.15f, w, h, baseZ + 0.12f, shadow)
             }
             val drew = drawBox3DFast(
                 camera = camera,
@@ -744,24 +775,41 @@ private fun DrawScope.drawProp3DFast(
                     PropKind.BUILDING_MID -> if (drawDetails) 4 else 2
                     else -> 2
                 },
-                drawMullions = drawDetails && (fog < 0.35f) && (prop.kind == PropKind.SKYSCRAPER || prop.kind == PropKind.BUILDING_TALL)
+                drawMullions = drawDetails && (fog < 0.35f) && (prop.kind == PropKind.SKYSCRAPER || prop.kind == PropKind.BUILDING_TALL),
+                drawParapet = drawDetails && (prop.kind == PropKind.SKYSCRAPER || prop.kind == PropKind.BUILDING_TALL || prop.kind == PropKind.BUILDING_MID)
             )
             if (drew && drawDetails && (prop.kind == PropKind.SKYSCRAPER || prop.kind == PropKind.BUILDING_TALL)) {
                 val roofZ = baseZ + vh
-                // Realistic rooftop AC mechanical box
+                // Realistic rooftop AC mechanical box & secondary vent
                 drawBox3DFast(
                     camera, scratch, prop.x + w * 0.20f, prop.y - h * 0.18f, roofZ,
                     w * 0.22f, h * 0.22f, 11f,
                     topColor = tint(Color(0xFFCBD5E1)), frontColor = tint(Color(0xFF94A3B8)), sideColor = tint(Color(0xFF64748B))
                 )
+                if (prop.kind == PropKind.BUILDING_TALL) {
+                    drawBox3DFast(
+                        camera, scratch, prop.x - w * 0.22f, prop.y + h * 0.16f, roofZ,
+                        w * 0.18f, h * 0.16f, 8f,
+                        topColor = tint(Color(0xFF94A3B8)), frontColor = tint(Color(0xFF64748B)), sideColor = tint(Color(0xFF475569))
+                    )
+                }
                 if (prop.kind == PropKind.SKYSCRAPER && camera.projectInto(prop.x, prop.y, roofZ, pBuf)) {
                     val rx = pBuf[0]; val ry = pBuf[1]; val sc = pBuf[3]
+                    val hrx = w * 0.23f * sc
+                    val hry = h * 0.16f * sc
                     drawOval(
-                        color = tint(Color(0x70FFFFFF)),
-                        topLeft = Offset(rx - w * 0.23f * sc, ry - h * 0.16f * sc),
-                        size = Size(w * 0.46f * sc, h * 0.32f * sc),
+                        color = tint(Color(0x88FFFFFF)),
+                        topLeft = Offset(rx - hrx, ry - hry),
+                        size = Size(hrx * 2f, hry * 2f),
                         style = Stroke(width = (2.4f * sc).coerceAtLeast(1.2f))
                     )
+                    if (sc > 0.35f) {
+                        val hCol = tint(Color(0xAAFFFFFF))
+                        val hs = (2f * sc).coerceAtLeast(1f)
+                        drawLine(hCol, Offset(rx - hrx * 0.36f, ry - hry * 0.45f), Offset(rx - hrx * 0.36f, ry + hry * 0.45f), strokeWidth = hs)
+                        drawLine(hCol, Offset(rx + hrx * 0.36f, ry - hry * 0.45f), Offset(rx + hrx * 0.36f, ry + hry * 0.45f), strokeWidth = hs)
+                        drawLine(hCol, Offset(rx - hrx * 0.36f, ry), Offset(rx + hrx * 0.36f, ry), strokeWidth = hs)
+                    }
                     if (camera.projectInto(prop.x, prop.y, roofZ + 46f, pBuf)) {
                         drawLine(tint(Color(0xFF475569)), Offset(rx, ry), Offset(pBuf[0], pBuf[1]), strokeWidth = (3f * sc).coerceAtLeast(1.5f))
                         val blinkOn = sin(time * 4.8f + prop.animPhase) > 0.1f
@@ -773,8 +821,26 @@ private fun DrawScope.drawProp3DFast(
                     }
                 }
             }
-            if (drew && prop.kind == PropKind.KIOSK) {
-                drawGroundQuadFast(camera, scratch, prop.x - w * 0.5f, prop.y - h * 0.5f, w, h * 0.4f, baseZ + vh + 0.5f, accent)
+            if (drew && drawDetails && prop.kind == PropKind.HOUSE) {
+                // Realistic pitched gable ridge line on houses
+                val roofZ = baseZ + vh + 0.5f
+                if (camera.projectInto(prop.x - w * 0.44f, prop.y, roofZ, scratch.q0) &&
+                    camera.projectInto(prop.x + w * 0.44f, prop.y, roofZ, scratch.q1)
+                ) {
+                    drawLine(
+                        color = shade(roof, 1.18f).copy(alpha = 0.72f),
+                        start = Offset(scratch.q0[0], scratch.q0[1]),
+                        end = Offset(scratch.q1[0], scratch.q1[1]),
+                        strokeWidth = (3.4f * invD).coerceIn(1.5f, 5.5f)
+                    )
+                }
+            }
+            if (drew && (prop.kind == PropKind.KIOSK || prop.kind == PropKind.CAFE || prop.kind == PropKind.BAKERY)) {
+                drawGroundQuadFast(camera, scratch, prop.x - w * 0.52f, prop.y + h * 0.14f, w * 1.04f, h * 0.40f, baseZ + vh * 0.52f, roof)
+                drawGroundQuadFast(camera, scratch, prop.x - w * 0.44f, prop.y - h * 0.44f, w * 0.88f, h * 0.28f, baseZ + vh + 1f, accent)
+            }
+            if (drew && (prop.kind == PropKind.MARKET || prop.kind == PropKind.GAS_STATION)) {
+                drawGroundQuadFast(camera, scratch, prop.x - w * 0.54f, prop.y - h * 0.54f, w * 1.08f, h * 0.30f, baseZ + vh + 1f, accent)
             }
         }
         PropKind.PYRAMID -> {
@@ -813,7 +879,8 @@ private fun DrawScope.drawProp3DFast(
             }
             drawCircle(tint(Color(0xFFFFD166)), (5f * invD).coerceAtLeast(2f), Offset(ax, ay))
         }
-        PropKind.CAR, PropKind.TAXI, PropKind.POLICE, PropKind.BUS -> {
+        PropKind.CAR, PropKind.TAXI, PropKind.POLICE, PropKind.BUS, PropKind.TRUCK,
+        PropKind.MOTORBIKE, PropKind.SPACE_ROVER -> {
             if (drawShadow) {
                 drawGroundEllipse3DFast(camera, scratch, prop.x + 5f, prop.y + 4f, w * 0.52f, baseZ + 0.1f, sinPitch, shadow)
             }
@@ -910,11 +977,33 @@ private fun DrawScope.drawProp3DFast(
             }
         }
         PropKind.PERSON -> {
-            val bob = sin(prop.animPhase) * 2.5f
-            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 2f, prop.y + 2f, w * 0.55f, baseZ + 0.1f, sinPitch, shadow)
-            if (camera.projectInto(prop.x, prop.y, baseZ + vh * 0.58f + bob, pBuf)) {
-                drawLine(facade, Offset(cx, cy), Offset(pBuf[0], pBuf[1]), strokeWidth = (w * 0.72f * invD).coerceAtLeast(3f))
-                drawCircle(roof, (w * 0.40f * pBuf[3]).coerceAtLeast(2.4f), Offset(pBuf[0], pBuf[1] - w * 0.35f * pBuf[3]))
+            val stride = sin(prop.animPhase * 1.15f)
+            val bob = kotlin.math.abs(stride) * 2.2f
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 2.5f, prop.y + 2.5f, w * 0.62f, baseZ + 0.1f, sinPitch, shadow)
+            if (camera.projectInto(prop.x, prop.y, baseZ + vh * 0.62f + bob, pBuf)) {
+                val ps = pBuf[3]
+                val bodyTopX = pBuf[0]
+                val bodyTopY = pBuf[1]
+                val limbStroke = (w * 0.28f * invD).coerceAtLeast(1.8f)
+                if (drawDetails) {
+                    val swingX = stride * w * 0.42f * invD
+                    val hipY = cy - (cy - bodyTopY) * 0.42f
+                    // Swinging dark trousers legs
+                    drawLine(accent, Offset(cx - swingX, cy), Offset(cx, hipY), strokeWidth = limbStroke)
+                    drawLine(accent, Offset(cx + swingX, cy), Offset(cx, hipY), strokeWidth = limbStroke)
+                    // Swinging arms
+                    drawLine(facade, Offset(bodyTopX, bodyTopY + 1.5f * ps), Offset(bodyTopX + swingX * 0.85f, hipY), strokeWidth = (limbStroke * 0.9f).coerceAtLeast(1.5f))
+                    drawLine(facade, Offset(bodyTopX, bodyTopY + 1.5f * ps), Offset(bodyTopX - swingX * 0.85f, hipY), strokeWidth = (limbStroke * 0.9f).coerceAtLeast(1.5f))
+                }
+                // Shirt torso
+                drawLine(facade, Offset(cx, cy - (cy - bodyTopY) * 0.32f), Offset(bodyTopX, bodyTopY), strokeWidth = (w * 0.72f * invD).coerceAtLeast(3f))
+                // Head + tiny hair cap for lively contrast
+                val headR = (w * 0.40f * ps).coerceAtLeast(2.5f)
+                val headCenter = Offset(bodyTopX, bodyTopY - headR * 0.88f)
+                drawCircle(roof, headR, headCenter)
+                if (drawDetails) {
+                    drawCircle(accent, headR * 0.56f, Offset(headCenter.x - headR * 0.12f, headCenter.y - headR * 0.28f))
+                }
             }
         }
         PropKind.LAMP -> {
@@ -964,6 +1053,104 @@ private fun DrawScope.drawProp3DFast(
             drawCircle(roof, (w * 0.22f * invD).coerceAtLeast(2f), Offset(cx - w * 0.18f * invD, cy))
             drawCircle(accent, (w * 0.18f * invD).coerceAtLeast(1.8f), Offset(cx + w * 0.18f * invD, cy))
         }
+        PropKind.PALM_TREE -> {
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 14f, prop.y + 8f, w * 0.58f, baseZ + 0.1f, sinPitch, shadow)
+            if (camera.projectInto(prop.x + 6f, prop.y - 4f, baseZ + vh * 0.88f, pBuf)) {
+                val tx = pBuf[0]; val ty = pBuf[1]; val cs = pBuf[3]
+                drawLine(tint(Color(0xFF92400E)), Offset(cx, cy), Offset(tx, ty), strokeWidth = (w * 0.17f * invD).coerceAtLeast(2.4f))
+                for (i in 0 until 5) {
+                    val ang = i * (2f * PI.toFloat() / 5f) + 0.2f
+                    val lx = tx + cos(ang) * w * 0.62f * cs
+                    val ly = ty + sin(ang) * w * 0.42f * cs
+                    drawLine(roof, Offset(tx, ty), Offset(lx, ly), strokeWidth = (w * 0.18f * cs).coerceAtLeast(2.5f))
+                }
+                drawCircle(facade, (w * 0.22f * cs).coerceAtLeast(2.5f), Offset(tx, ty))
+            }
+        }
+        PropKind.PINE_TREE -> {
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 12f, prop.y + 8f, w * 0.46f, baseZ + 0.1f, sinPitch, shadow)
+            if (camera.projectInto(prop.x, prop.y, baseZ + vh, pBuf)) {
+                val tx = pBuf[0]; val ty = pBuf[1]; val tri = scratch.triPath
+                drawLine(tint(Color(0xFF78350F)), Offset(cx, cy), Offset(cx, cy - (cy - ty) * 0.24f), strokeWidth = (w * 0.22f * invD).coerceAtLeast(2.2f))
+                tri.rewind()
+                tri.moveTo(cx - w * 0.56f * invD, cy - (cy - ty) * 0.18f)
+                tri.lineTo(cx + w * 0.56f * invD, cy - (cy - ty) * 0.18f)
+                tri.lineTo(tx, ty + (cy - ty) * 0.28f)
+                tri.close()
+                drawPath(tri, roof)
+                tri.rewind()
+                tri.moveTo(cx - w * 0.40f * invD, cy - (cy - ty) * 0.48f)
+                tri.lineTo(cx + w * 0.40f * invD, cy - (cy - ty) * 0.48f)
+                tri.lineTo(tx, ty)
+                tri.close()
+                drawPath(tri, shade(roof, 1.15f))
+            }
+        }
+        PropKind.DOG, PropKind.CAT -> {
+            val bounce = abs(sin(prop.animPhase * 1.4f)) * 2.4f
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 2f, prop.y + 2f, w * 0.52f, baseZ + 0.1f, sinPitch, shadow)
+            if (camera.projectInto(prop.x, prop.y, baseZ + vh * 0.55f + bounce, pBuf)) {
+                val bx = pBuf[0]; val by = pBuf[1]; val ps = pBuf[3]
+                val bodyW = (w * 0.92f * ps).coerceAtLeast(4f)
+                val bodyH = (h * 0.65f * ps).coerceAtLeast(3f)
+                drawOval(roof, topLeft = Offset(bx - bodyW * 0.5f, by - bodyH * 0.5f), size = Size(bodyW, bodyH))
+                drawCircle(roof, (w * 0.28f * ps).coerceAtLeast(2.2f), Offset(bx + bodyW * 0.36f, by - bodyH * 0.32f))
+                if (prop.kind == PropKind.CAT) {
+                    drawCircle(accent, (w * 0.10f * ps).coerceAtLeast(1.2f), Offset(bx + bodyW * 0.30f, by - bodyH * 0.62f))
+                    drawCircle(accent, (w * 0.10f * ps).coerceAtLeast(1.2f), Offset(bx + bodyW * 0.46f, by - bodyH * 0.62f))
+                }
+            }
+        }
+        PropKind.BIRD -> {
+            val flap = sin(prop.animPhase * 2.8f) * 5f
+            if (camera.projectInto(prop.x, prop.y, baseZ + vh + 14f + abs(flap), pBuf)) {
+                val bx = pBuf[0]; val by = pBuf[1]; val ps = pBuf[3]
+                val ws = (w * 0.85f * ps).coerceAtLeast(4f)
+                drawLine(roof, Offset(bx - ws, by + flap * ps), Offset(bx, by), strokeWidth = (2.8f * ps).coerceAtLeast(1.6f))
+                drawLine(roof, Offset(bx + ws, by + flap * ps), Offset(bx, by), strokeWidth = (2.8f * ps).coerceAtLeast(1.6f))
+                drawCircle(facade, (2.6f * ps).coerceAtLeast(1.5f), Offset(bx, by))
+            }
+        }
+        PropKind.COW -> {
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 3f, prop.y + 3f, w * 0.56f, baseZ + 0.1f, sinPitch, shadow)
+            drawBox3DFast(camera, scratch, prop.x, prop.y, baseZ + 3f, w * 0.88f, h * 0.72f, vh * 0.65f, roof, roof, facade)
+            if (camera.projectInto(prop.x + w * 0.42f, prop.y, baseZ + vh * 0.58f, pBuf)) {
+                drawCircle(roof, (w * 0.22f * pBuf[3]).coerceAtLeast(3f), Offset(pBuf[0], pBuf[1]))
+                drawCircle(facade, (w * 0.11f * pBuf[3]).coerceAtLeast(1.8f), Offset(pBuf[0] - 2f, pBuf[1] - 2f))
+            }
+        }
+        PropKind.PLANET_ROCK -> {
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 5f, prop.y + 4f, w * 0.52f, baseZ + 0.1f, sinPitch, shadow)
+            drawBox3DFast(camera, scratch, prop.x, prop.y, baseZ, w * 0.8f, h * 0.78f, vh * 0.85f, roof, facade, sideDark)
+        }
+        PropKind.EIFFEL_TOWER -> {
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 26f, prop.y + 18f, w * 0.55f, baseZ + 0.1f, sinPitch, shadow)
+            if (camera.projectInto(prop.x, prop.y, baseZ + vh, pBuf)) {
+                val ax = pBuf[0]; val ay = pBuf[1]; val sc = pBuf[3]; val hw = w * 0.46f * invD
+                val iron = tint(Color(0xFFB45309)); val ironDark = tint(Color(0xFF78350F))
+                drawLine(ironDark, Offset(cx - hw, cy), Offset(ax, ay), strokeWidth = (6.5f * invD).coerceAtLeast(3f))
+                drawLine(ironDark, Offset(cx + hw, cy), Offset(ax, ay), strokeWidth = (6.5f * invD).coerceAtLeast(3f))
+                drawLine(iron, Offset(cx - hw * 0.68f, cy - (cy - ay) * 0.34f), Offset(cx + hw * 0.68f, cy - (cy - ay) * 0.34f), strokeWidth = (5f * sc).coerceAtLeast(2.5f))
+                drawLine(iron, Offset(cx - hw * 0.40f, cy - (cy - ay) * 0.64f), Offset(cx + hw * 0.40f, cy - (cy - ay) * 0.64f), strokeWidth = (4f * sc).coerceAtLeast(2f))
+                drawCircle(Color(0xFFFDE047), (4.5f * sc).coerceAtLeast(2.5f), Offset(ax, ay))
+            }
+        }
+        PropKind.COLOSSEUM -> {
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 18f, prop.y + 12f, w * 0.55f, baseZ + 0.1f, sinPitch, shadow)
+            drawGroundEllipse3DFast(camera, scratch, prop.x, prop.y, w * 0.52f, baseZ + 2f, sinPitch, tint(Color(0xFFD6BE9A)))
+            drawGroundEllipse3DFast(camera, scratch, prop.x, prop.y, w * 0.50f, baseZ + vh * 0.55f, sinPitch, tint(Color(0xFFE7D3B4)))
+            drawGroundEllipse3DFast(camera, scratch, prop.x, prop.y, w * 0.32f, baseZ + vh * 0.58f, sinPitch, tint(Color(0xFF9C7B56)))
+            drawGroundEllipseStroke3DFast(camera, scratch, prop.x, prop.y, w * 0.48f, baseZ + vh * 0.85f, sinPitch, tint(Color(0xFFFAF0DC)), 6f)
+        }
+        PropKind.STATUE_LIBERTY -> {
+            if (drawShadow) drawGroundEllipse3DFast(camera, scratch, prop.x + 20f, prop.y + 14f, w * 0.55f, baseZ + 0.1f, sinPitch, shadow)
+            drawBox3DFast(camera, scratch, prop.x, prop.y, baseZ, w * 0.72f, h * 0.72f, vh * 0.36f, tint(Color(0xFFCBD5E1)), tint(Color(0xFF94A3B8)), tint(Color(0xFF64748B)))
+            drawBox3DFast(camera, scratch, prop.x, prop.y, baseZ + vh * 0.36f, w * 0.34f, h * 0.34f, vh * 0.50f, tint(Color(0xFF2DD4BF)), tint(Color(0xFF0D9488)), tint(Color(0xFF0F766E)))
+            if (camera.projectInto(prop.x + w * 0.18f, prop.y, baseZ + vh * 1.04f, pBuf)) {
+                drawCircle(Color(0xFFFDE047), (7.5f * pBuf[3]).coerceAtLeast(3.5f), Offset(pBuf[0], pBuf[1]))
+                drawCircle(Color(0x88F59E0B), (13f * pBuf[3]).coerceAtLeast(5f), Offset(pBuf[0], pBuf[1]))
+            }
+        }
     }
 }
 
@@ -982,7 +1169,8 @@ private fun DrawScope.drawBox3DFast(
     drawWindows: Boolean = false,
     windowColor: Color = Color(0xB8E0F2FE),
     rows: Int = 3,
-    drawMullions: Boolean = false
+    drawMullions: Boolean = false,
+    drawParapet: Boolean = false
 ): Boolean {
     val hw = w * 0.5f; val hd = d * 0.5f
     val x0 = cx - hw; val x1 = cx + hw
@@ -1002,16 +1190,41 @@ private fun DrawScope.drawBox3DFast(
     if (!camera.projectInto(x0, y1, z1, pBuf)) return false; bx[7] = pBuf[0]; by[7] = pBuf[1]
 
     // Exact perspective edge check — zero side-wall popping!
-    if (x0 > camera.targetX) {
+    val showLeftSide = x0 > camera.targetX
+    val showRightSide = x1 < camera.targetX
+    if (showLeftSide) {
         drawQuadFast(scratch, bx[0], by[0], bx[3], by[3], bx[7], by[7], bx[4], by[4], sideColor)
-    } else if (x1 < camera.targetX) {
+    } else if (showRightSide) {
         drawQuadFast(scratch, bx[1], by[1], bx[2], by[2], bx[6], by[6], bx[5], by[5], sideColor)
+    }
+
+    // Shaded side-wall windows for richer true 3D depth!
+    if (drawWindows && (showLeftSide || showRightSide)) {
+        val sideWinCol = shade(windowColor, 0.72f)
+        val bIdx0 = if (showLeftSide) 0 else 1
+        val bIdx1 = if (showLeftSide) 3 else 2
+        val tIdx0 = if (showLeftSide) 4 else 5
+        val tIdx1 = if (showLeftSide) 7 else 6
+        val sw = ((by[bIdx1] - by[tIdx1]) / (rows * 2.8f)).coerceIn(1.2f, 4.5f)
+        for (r in 1..rows) {
+            val f = r.toFloat() / (rows + 1)
+            val lx = bx[bIdx0] + (bx[tIdx0] - bx[bIdx0]) * f
+            val ly = by[bIdx0] + (by[tIdx0] - by[bIdx0]) * f
+            val rx = bx[bIdx1] + (bx[tIdx1] - bx[bIdx1]) * f
+            val ry = by[bIdx1] + (by[tIdx1] - by[bIdx1]) * f
+            drawLine(
+                color = sideWinCol,
+                start = Offset(lx + (rx - lx) * 0.12f, ly + (ry - ly) * 0.12f),
+                end = Offset(lx + (rx - lx) * 0.88f, ly + (ry - ly) * 0.88f),
+                strokeWidth = sw
+            )
+        }
     }
 
     // South front wall facing our south-looking camera
     drawQuadFast(scratch, bx[3], by[3], bx[2], by[2], bx[6], by[6], bx[7], by[7], frontColor)
 
-    // Reflective glass window floors + subtle curtain-wall mullions
+    // Reflective glass window floors + subtle lobby band & curtain-wall mullions
     if (drawWindows) {
         val sw = ((by[3] - by[7]) / (rows * 2.5f)).coerceIn(1.5f, 5.5f)
         for (r in 1..rows) {
@@ -1038,11 +1251,37 @@ private fun DrawScope.drawBox3DFast(
                     strokeWidth = 2f
                 )
             }
+            // Crisp street-level dark lobby trim
+            drawLine(
+                color = shade(frontColor, 0.55f),
+                start = Offset(bx[3], by[3]),
+                end = Offset(bx[2], by[2]),
+                strokeWidth = (sw * 1.4f).coerceIn(2f, 6f)
+            )
         }
     }
 
-    // Roof top face
+    // Roof top face + subtle realistic recessed concrete parapet & sunlit front rim!
     drawQuadFast(scratch, bx[4], by[4], bx[5], by[5], bx[6], by[6], bx[7], by[7], topColor)
+    if (drawParapet) {
+        val rim = 0.14f
+        val rcx = (bx[4] + bx[5] + bx[6] + bx[7]) * 0.25f
+        val rcy = (by[4] + by[5] + by[6] + by[7]) * 0.25f
+        drawQuadFast(
+            scratch,
+            bx[4] + (rcx - bx[4]) * rim, by[4] + (rcy - by[4]) * rim,
+            bx[5] + (rcx - bx[5]) * rim, by[5] + (rcy - by[5]) * rim,
+            bx[6] + (rcx - bx[6]) * rim, by[6] + (rcy - by[6]) * rim,
+            bx[7] + (rcx - bx[7]) * rim, by[7] + (rcy - by[7]) * rim,
+            shade(topColor, 0.86f)
+        )
+        drawLine(
+            color = Color.White.copy(alpha = 0.28f),
+            start = Offset(bx[7], by[7]),
+            end = Offset(bx[6], by[6]),
+            strokeWidth = 1.6f
+        )
+    }
     return true
 }
 

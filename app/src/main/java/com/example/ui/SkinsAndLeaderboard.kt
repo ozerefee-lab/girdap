@@ -459,6 +459,14 @@ fun LeaderboardOverlay(
                                         MapId.SNOW -> stringResource(R.string.map_snow)
                                         MapId.NIGHT -> stringResource(R.string.map_night)
                                         MapId.BEACH -> stringResource(R.string.map_beach)
+                                        MapId.PARIS -> stringResource(R.string.map_paris)
+                                        MapId.USA -> stringResource(R.string.map_usa)
+                                        MapId.ITALY -> stringResource(R.string.map_italy)
+                                        MapId.LONDON -> stringResource(R.string.map_london)
+                                        MapId.ISTANBUL -> stringResource(R.string.map_istanbul)
+                                        MapId.MARS -> stringResource(R.string.map_mars)
+                                        MapId.MOON -> stringResource(R.string.map_moon)
+                                        MapId.SATURN -> stringResource(R.string.map_saturn)
                                     }
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
@@ -525,6 +533,14 @@ fun LeaderboardOverlay(
                                     MapId.SNOW -> stringResource(R.string.map_snow)
                                     MapId.NIGHT -> stringResource(R.string.map_night)
                                     MapId.BEACH -> stringResource(R.string.map_beach)
+                                    MapId.PARIS -> stringResource(R.string.map_paris)
+                                    MapId.USA -> stringResource(R.string.map_usa)
+                                    MapId.ITALY -> stringResource(R.string.map_italy)
+                                    MapId.LONDON -> stringResource(R.string.map_london)
+                                    MapId.ISTANBUL -> stringResource(R.string.map_istanbul)
+                                    MapId.MARS -> stringResource(R.string.map_mars)
+                                    MapId.MOON -> stringResource(R.string.map_moon)
+                                    MapId.SATURN -> stringResource(R.string.map_saturn)
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(18.dp),
@@ -795,6 +811,14 @@ private fun GlobalRankRow(
         MapId.SNOW -> stringResource(R.string.map_snow)
         MapId.NIGHT -> stringResource(R.string.map_night)
         MapId.BEACH -> stringResource(R.string.map_beach)
+        MapId.PARIS -> stringResource(R.string.map_paris)
+        MapId.USA -> stringResource(R.string.map_usa)
+        MapId.ITALY -> stringResource(R.string.map_italy)
+        MapId.LONDON -> stringResource(R.string.map_london)
+        MapId.ISTANBUL -> stringResource(R.string.map_istanbul)
+        MapId.MARS -> stringResource(R.string.map_mars)
+        MapId.MOON -> stringResource(R.string.map_moon)
+        MapId.SATURN -> stringResource(R.string.map_saturn)
     }
 
     Surface(

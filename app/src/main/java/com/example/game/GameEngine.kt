@@ -55,6 +55,9 @@ class GameEngine(
     var currentMap: MapId = MapId.CITY
         private set
 
+    var currentStage: Int = 1
+        private set
+
     var timeRemainingSec: Float = GameMode.CLASSIC.durationSec
         private set
 
@@ -99,6 +102,7 @@ class GameEngine(
     private var frameCounter: Long = 0L
     private var swallowedTotalCount: Int = 0
     private var powerUpRespawnTimer: Float = 14f
+    private var ambientScanTimer: Float = 0.6f
     private var nextPowerUpId: Int = 1
     private val threatBuf = ArrayList<Triple<Float, Boolean, Color>>(8)
 
@@ -115,7 +119,7 @@ class GameEngine(
     fun initMenuAttract(mapId: MapId, playerSkin: HoleSkin, nickname: String) {
         currentMap = mapId
         screen = AppScreen.MENU
-        world = MapGenerator.generate(mapId)
+        world = MapGenerator.generate(mapId, seed = mapId.ordinal * 997 + 13)
         holes.clear()
         powerUps.clear()
         floatingTexts.clear()
@@ -160,7 +164,9 @@ class GameEngine(
     fun startMatch(profile: PlayerProfile) {
         currentMap = profile.selectedMapId
         currentMode = profile.selectedMode
-        world = MapGenerator.generate(currentMap)
+        currentStage = profile.currentStage.coerceAtLeast(1)
+        val stageSeed = currentStage * 7919 + currentMap.ordinal * 313
+        world = MapGenerator.generate(currentMap, seed = stageSeed)
         holes.clear()
         powerUps.clear()
         floatingTexts.clear()
@@ -231,7 +237,7 @@ class GameEngine(
 
         camX = playerStartX
         camY = playerStartY
-        camZoom = 1.15f
+        camZoom = 0.96f
         screen = AppScreen.PLAYING
     }
 
@@ -340,13 +346,13 @@ class GameEngine(
             hole.radius += (hole.targetRadius - hole.radius) * min(1f, dt * 11.5f)
             if (hole.radius > hole.maxRadiusReached) hole.maxRadiusReached = hole.radius
 
-            // High-energy arcade speed — crisp and fast at every size!
-            val baseSpeed = (475f - (hole.radius - HoleEntity.STARTING_RADIUS) * 0.68f)
-                .coerceIn(275f, 475f)
+            // Calm, weighty, super comfortable ring speed — never frantic!
+            val baseSpeed = (180f - (hole.radius - HoleEntity.STARTING_RADIUS) * 0.28f)
+                .coerceIn(110f, 180f)
             val boostMul = if (hole.isPlayer) {
                 var mul = 1.0f
-                if (boostActiveTimer > 0f) mul *= 1.85f
-                if (speedTimer > 0f) mul *= 1.45f
+                if (boostActiveTimer > 0f) mul *= 1.42f
+                if (speedTimer > 0f) mul *= 1.22f
                 mul
             } else 1.0f
 
@@ -354,7 +360,7 @@ class GameEngine(
                 val mag = hypot(inputX, inputY)
                 val targetVx = if (mag > 0.04f) (inputX / max(1f, mag)) * baseSpeed * boostMul else 0f
                 val targetVy = if (mag > 0.04f) (inputY / max(1f, mag)) * baseSpeed * boostMul else 0f
-                val accel = if (mag > 0.04f) 28f else 16f
+                val accel = if (mag > 0.04f) 11f else 9f
                 hole.vx += (targetVx - hole.vx) * min(1f, dt * accel)
                 hole.vy += (targetVy - hole.vy) * min(1f, dt * accel)
                 if (boostActiveTimer > 0f && frameCounter % 3L == 0L && sparks.size < maxSparksLimit) {
@@ -376,7 +382,7 @@ class GameEngine(
                 hole.vx *= 0.86f
                 hole.vy *= 0.86f
             } else {
-                updateAiHole(hole, dt, baseSpeed * (if (isAttract) 0.78f else 0.85f))
+                updateAiHole(hole, dt, baseSpeed * (if (isAttract) 0.58f else 0.72f))
             }
 
             val margin = (hole.radius * 0.58f).coerceAtMost(world.worldSize * 0.42f)
@@ -409,13 +415,63 @@ class GameEngine(
             camZoom = 0.72f
         } else {
             val p = playerHole
-            val followRate = min(1f, dt * 13.5f)
+            val followRate = min(1f, dt * 10.5f)
             camX += (p.x - camX) * followRate
             camY += (p.y - camY) * followRate
-            // Smooth camera zoom-out as player grows bigger!
-            val desiredZoom = (1.28f - (p.radius - HoleEntity.STARTING_RADIUS) / 215f)
-                .coerceIn(0.46f, 1.28f)
-            camZoom += (desiredZoom - camZoom) * min(1f, dt * 5.2f)
+            // Update live physical proximity ambient sounds (footsteps, pets, vehicles, breeze)
+            if (screen == AppScreen.PLAYING) {
+                ambientScanTimer -= dt
+                if (ambientScanTimer <= 0f) {
+                    ambientScanTimer = 0.58f
+                    val px = p.x; val py = p.y
+                    val rangeSq = 230f * 230f
+                    var bestDistSq = rangeSq
+                    var bestKind: com.example.data.PropKind? = null
+                    val props = world.props
+                    var step = 0
+                    while (step < props.size) {
+                        val pr = props[step]
+                        step += 3
+                        if (pr.state != WorldProp.STATE_ALIVE) continue
+                        val dx = pr.x - px
+                        if (dx > 230f || dx < -230f) continue
+                        val dy = pr.y - py
+                        if (dy > 230f || dy < -230f) continue
+                        val d2 = dx * dx + dy * dy
+                        if (d2 < bestDistSq) {
+                            when (pr.kind) {
+                                com.example.data.PropKind.PERSON,
+                                com.example.data.PropKind.DOG,
+                                com.example.data.PropKind.CAT,
+                                com.example.data.PropKind.BIRD,
+                                com.example.data.PropKind.COW,
+                                com.example.data.PropKind.CAR,
+                                com.example.data.PropKind.TAXI,
+                                com.example.data.PropKind.BUS,
+                                com.example.data.PropKind.TRUCK,
+                                com.example.data.PropKind.MOTORBIKE,
+                                com.example.data.PropKind.POLICE,
+                                com.example.data.PropKind.SPACE_ROVER,
+                                com.example.data.PropKind.FOUNTAIN,
+                                com.example.data.PropKind.TREE,
+                                com.example.data.PropKind.PALM_TREE,
+                                com.example.data.PropKind.PINE_TREE -> {
+                                    bestDistSq = d2
+                                    bestKind = pr.kind
+                                }
+                                else -> {}
+                            }
+                        }
+                    }
+                    if (bestKind != null) {
+                        soundManager.playAmbientCue(bestKind)
+                    }
+                }
+            }
+            // Wide, comfortable camera zoom-out so the screen never feels cramped!
+            val desiredZoom = (1.02f - (p.radius - HoleEntity.STARTING_RADIUS) / 215f)
+                .coerceIn(0.40f, 1.02f)
+            camZoom += (desiredZoom - camZoom) * min(1f, dt * 4.2f)
         }
 
         // Check end-of-match conditions
@@ -442,21 +498,21 @@ class GameEngine(
                 if (prop.x < prop.patrolMin) {
                     prop.x = prop.patrolMin
                     prop.vx = -prop.vx
-                    if (prop.kind != com.example.data.PropKind.PERSON) prop.rotationRad = 0f
+                    if (prop.kind.tier >= 2 && prop.kind != com.example.data.PropKind.COW) prop.rotationRad = 0f
                 } else if (prop.x > prop.patrolMax) {
                     prop.x = prop.patrolMax
                     prop.vx = -prop.vx
-                    if (prop.kind != com.example.data.PropKind.PERSON) prop.rotationRad = PI.toFloat()
+                    if (prop.kind.tier >= 2 && prop.kind != com.example.data.PropKind.COW) prop.rotationRad = PI.toFloat()
                 }
             } else {
                 if (prop.y < prop.patrolMin) {
                     prop.y = prop.patrolMin
                     prop.vy = -prop.vy
-                    if (prop.kind != com.example.data.PropKind.PERSON) prop.rotationRad = (PI / 2).toFloat()
+                    if (prop.kind.tier >= 2 && prop.kind != com.example.data.PropKind.COW) prop.rotationRad = (PI / 2).toFloat()
                 } else if (prop.y > prop.patrolMax) {
                     prop.y = prop.patrolMax
                     prop.vy = -prop.vy
-                    if (prop.kind != com.example.data.PropKind.PERSON) prop.rotationRad = (-PI / 2).toFloat()
+                    if (prop.kind.tier >= 2 && prop.kind != com.example.data.PropKind.COW) prop.rotationRad = (-PI / 2).toFloat()
                 }
             }
         }
@@ -624,7 +680,7 @@ class GameEngine(
         growHoleFromMass(hole, isAttract)
 
         if (hole.isPlayer && !isAttract) {
-            soundManager.playPop(prop.kind.tier)
+            soundManager.playSwallowForKind(prop.kind)
             lastComboCount += 1
             comboTimer = 1.65f
 
@@ -811,7 +867,7 @@ class GameEngine(
     private fun spawnInitialPowerUps() {
         val kinds = PowerUpKind.entries
         val rcs = world.roadCenters
-        val count = 9
+        val count = 12
         for (i in 0 until count) {
             val rx = rcs[rng.nextInt(rcs.size)]
             val ry = rcs[rng.nextInt(rcs.size)]
@@ -910,14 +966,17 @@ class GameEngine(
         val pRank = rankings.firstOrNull { it.isPlayer }?.rank ?: 1
         val p = playerHole
 
-        val coins = when {
+        val baseCoins = when {
             currentMode == GameMode.SOLO -> 35 + (p.score / 5).coerceAtMost(240)
             pRank == 1 -> 120 + (p.score / 6).coerceAtMost(200)
             pRank == 2 -> 80 + (p.score / 7).coerceAtMost(150)
             pRank == 3 -> 55 + (p.score / 8).coerceAtMost(120)
             else -> 25 + (p.score / 10).coerceAtMost(90)
         }
-        coinsEarnedLastMatch = coins
+        val stageCleared = (currentMode != GameMode.SOLO && pRank <= 3) ||
+            (currentMode == GameMode.SOLO && citySwallowedPercent() >= 40)
+        val stageBonus = if (stageCleared) 25 else 0
+        coinsEarnedLastMatch = baseCoins + stageBonus
 
         if (pRank == 1 || (currentMode == GameMode.SOLO && citySwallowedPercent() >= 80)) {
             soundManager.playVictory()
@@ -1029,6 +1088,9 @@ class GameEngine(
             speedTimer = speedTimer,
             doubleScoreTimer = doubleScoreTimer,
             freezeTimer = freezeTimer,
+            stageNumber = currentStage,
+            stageDistrict = MapGenerator.districtNameFor(currentMap, currentStage),
+            playerRadius = p.radius,
             frameTick = frameCounter
         )
     }

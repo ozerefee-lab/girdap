@@ -138,6 +138,8 @@ class GameViewModel(
                                 showMinimap = local.showMinimap,
                                 lastDailyClaimDay = local.lastDailyClaimDay,
                                 dailyStreak = local.dailyStreak,
+                                currentStage = local.currentStage,
+                                highestStage = local.highestStage,
                                 recentMatches = local.recentMatches
                             )
                         }
@@ -476,7 +478,15 @@ class GameViewModel(
             coinsEarned = earned
         )
 
+        val stageCleared = (engine.currentMode != GameMode.SOLO && rank <= 3) ||
+            (engine.currentMode == GameMode.SOLO && swallowed >= 40)
+
         val updated = updateProfile {
+            val nextStage = if (stageCleared) {
+                (it.currentStage + 1).coerceAtMost(Int.MAX_VALUE - 1)
+            } else {
+                it.currentStage
+            }
             it.copy(
                 coins = it.coins + earned,
                 bestScore = maxOf(it.bestScore, score),
@@ -485,6 +495,8 @@ class GameViewModel(
                 totalSwallowed = it.totalSwallowed + swallowed,
                 totalRivalsEaten = it.totalRivalsEaten + rivalsEaten,
                 totalScoreAccum = it.totalScoreAccum + score,
+                currentStage = nextStage,
+                highestStage = maxOf(it.highestStage, nextStage),
                 recentMatches = listOf(record) + it.recentMatches.take(39)
             )
         }

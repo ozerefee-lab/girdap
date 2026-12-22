@@ -204,18 +204,36 @@ fun GameHud(
                     )
                 }
             }
-            if (hud.gameMode == GameMode.BATTLE) {
-                Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(4.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = HoleHudDark
                 ) {
                     Text(
-                        text = "${stringResource(R.string.alive_count)}: ${hud.aliveCount}/${hud.totalCompetitors}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        text = "BÖLÜM ${hud.stageNumber} • ${hud.stageDistrict}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = HoleCyan,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                     )
+                }
+                if (hud.gameMode == GameMode.BATTLE) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = HoleHudDark
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.alive_count)}: ${hud.aliveCount}/${hud.totalCompetitors}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
         }
@@ -274,43 +292,88 @@ fun GameHud(
             }
         }
 
-        // Level Growth Gauge (positioned cleanly near top-center under timer when joystick is active, or bottom-center)
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = HoleHudDark,
+        // Ring Size Symbols + Growth Gauge (clearly shows current ring size S/M/L/XL/XXL/MAX!)
+        val sizeTier = when {
+            hud.playerRadius >= 135f -> 6
+            hud.playerRadius >= 100f -> 5
+            hud.playerRadius >= 72f -> 4
+            hud.playerRadius >= 52f -> 3
+            hud.playerRadius >= 36f -> 2
+            else -> 1
+        }
+        val sizeBadges = listOf("S", "M", "L", "XL", "2XL", "★")
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .align(if (useJoystick) Alignment.TopCenter else Alignment.BottomCenter)
-                .padding(top = if (useJoystick) 46.dp else 0.dp, bottom = if (useJoystick) 0.dp else 10.dp)
+                .padding(top = if (useJoystick) 64.dp else 0.dp, bottom = if (useJoystick) 0.dp else 10.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = HoleHudDark
             ) {
-                Text(
-                    text = "${stringResource(R.string.level_prefix)} ${hud.level}",
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                    color = HoleGold
-                )
-                Spacer(Modifier.width(8.dp))
-                LinearProgressIndicator(
-                    progress = { hud.levelProgress },
-                    modifier = Modifier
-                        .width(104.dp)
-                        .height(7.dp)
-                        .clip(RoundedCornerShape(4.dp)),
-                    color = HoleCyan,
-                    trackColor = Color(0x44FFFFFF),
-                    strokeCap = StrokeCap.Round
-                )
-                if (hud.comboCount >= 3) {
-                    Spacer(Modifier.width(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    sizeBadges.forEachIndexed { idx, label ->
+                        val tierNum = idx + 1
+                        val unlocked = sizeTier >= tierNum
+                        val isCurrent = sizeTier == tierNum
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .padding(horizontal = 2.dp)
+                                .size((16 + idx * 2).coerceAtMost(24).dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        isCurrent -> HoleGold
+                                        unlocked -> HoleCyan
+                                        else -> Color(0x38FFFFFF)
+                                    }
+                                )
+                                .then(
+                                    if (isCurrent) Modifier.border(1.5.dp, Color.White, CircleShape) else Modifier
+                                )
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = (7.5f + idx * 0.4f).coerceAtMost(9f).sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = if (unlocked) HoleInk else Color.White.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(7.dp))
                     Text(
-                        text = "x${hud.comboCount}",
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                        color = HoleCoral
+                        text = "Ø${(hud.playerRadius * 2).toInt()}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = HoleGold
                     )
+                    if (hud.comboCount >= 3) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "x${hud.comboCount}",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                            color = HoleCoral
+                        )
+                    }
                 }
             }
+            Spacer(Modifier.height(3.dp))
+            LinearProgressIndicator(
+                progress = { hud.levelProgress },
+                modifier = Modifier
+                    .width(142.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = HoleCyan,
+                trackColor = Color(0x550F172A),
+                strokeCap = StrokeCap.Round
+            )
         }
 
         // Active Power-Up Countdown Pills
@@ -319,7 +382,7 @@ fun GameHud(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = if (useJoystick) 82.dp else 48.dp)
+                    .padding(top = if (useJoystick) 108.dp else 48.dp)
             ) {
                 if (hud.magnetTimer > 0f) {
                     PowerUpBadge("MIKNATIS ${ceil(hud.magnetTimer).toInt()}s", Color(0xFFA855F7))

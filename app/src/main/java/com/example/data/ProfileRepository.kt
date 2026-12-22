@@ -43,6 +43,8 @@ class ProfileRepository(context: Context) {
             showMinimap = prefs.getBoolean(KEY_SHOW_MINIMAP, true),
             lastDailyClaimDay = prefs.getLong(KEY_DAILY_DAY, 0L),
             dailyStreak = prefs.getInt(KEY_DAILY_STREAK, 0),
+            currentStage = prefs.getInt(KEY_CURRENT_STAGE, 1).coerceAtLeast(1),
+            highestStage = prefs.getInt(KEY_HIGHEST_STAGE, 1).coerceAtLeast(1),
             recentMatches = decodeMatches(prefs.getString(KEY_RECENT_MATCHES, null))
         )
     }
@@ -72,6 +74,8 @@ class ProfileRepository(context: Context) {
             .putBoolean(KEY_SHOW_MINIMAP, profile.showMinimap)
             .putLong(KEY_DAILY_DAY, profile.lastDailyClaimDay)
             .putInt(KEY_DAILY_STREAK, profile.dailyStreak)
+            .putInt(KEY_CURRENT_STAGE, profile.currentStage)
+            .putInt(KEY_HIGHEST_STAGE, profile.highestStage)
             .putString(KEY_RECENT_MATCHES, encodeMatches(profile.recentMatches.take(40)))
             .apply()
     }
@@ -148,6 +152,8 @@ class ProfileRepository(context: Context) {
         private const val KEY_SHOW_MINIMAP = "show_minimap"
         private const val KEY_DAILY_DAY = "daily_claim_day"
         private const val KEY_DAILY_STREAK = "daily_streak"
+        private const val KEY_CURRENT_STAGE = "current_stage"
+        private const val KEY_HIGHEST_STAGE = "highest_stage"
         private const val KEY_RECENT_MATCHES = "recent_matches"
         private const val KEY_PREFER_GUEST = "prefer_guest"
     }
