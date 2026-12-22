@@ -28,6 +28,7 @@ import com.example.data.AuthScreen
 import com.example.data.CloudRepository
 import com.example.data.HoleCatalog
 import com.example.data.ProfileRepository
+import com.example.data.isFirebaseConfigured
 import com.example.data.signOutGoogle
 import com.example.ui.EditNameDialogOverlay
 import com.example.ui.GameCanvas
@@ -65,19 +66,29 @@ private fun HoleIoRoot() {
     val application = remember(context) { context.applicationContext as Application }
     val profileRepo = remember(application) { ProfileRepository(application) }
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    var isGuestMode by remember { mutableStateOf(profileRepo.isGuestPreferred()) }
+    val firebaseReady = remember(application) { isFirebaseConfigured(application) }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-        }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    var currentUser by remember(firebaseReady) {
+        mutableStateOf(if (firebaseReady) Firebase.auth.currentUser else null)
+    }
+    var isGuestMode by remember(firebaseReady) {
+        mutableStateOf(!firebaseReady || profileRepo.isGuestPreferred())
     }
 
-    val user = currentUser
-    if (user == null && !isGuestMode) {
+    DisposableEffect(firebaseReady) {
+        if (!firebaseReady) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+            }
+            Firebase.auth.addAuthStateListener(listener)
+            onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        }
+    }
+
+    val user = if (firebaseReady) currentUser else null
+    if (firebaseReady && user == null && !isGuestMode) {
         AuthScreen(
             onAuthSuccess = {
                 profileRepo.setGuestPreferred(false)
@@ -91,8 +102,8 @@ private fun HoleIoRoot() {
         )
     } else {
         val activeKey = user?.uid ?: "guest"
-        val cloudRepo = remember(activeKey) {
-            if (user != null) CloudRepository(application) else null
+        val cloudRepo = remember(activeKey, firebaseReady) {
+            if (firebaseReady && user != null) CloudRepository(application) else null
         }
 
         key(activeKey) {
@@ -104,12 +115,14 @@ private fun HoleIoRoot() {
                 vm = vm,
                 currentUserId = user?.uid ?: "",
                 onRequestSignIn = {
-                    profileRepo.setGuestPreferred(false)
-                    isGuestMode = false
+                    if (firebaseReady) {
+                        profileRepo.setGuestPreferred(false)
+                        isGuestMode = false
+                    }
                 },
                 onAfterSignOut = {
                     profileRepo.setGuestPreferred(false)
-                    isGuestMode = false
+                    isGuestMode = !firebaseReady
                 }
             )
         }
