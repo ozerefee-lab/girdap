@@ -186,13 +186,13 @@ fun onGoogleSignInClicked(
                 onAuthError("Beklenmeyen kimlik doğrulama türü.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
+            Log.w("Auth", "Google Sign-In flow cancelled")
             onAuthCancelled()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Giriş yapılamadı.")
+            Log.e("Auth", "Google Sign-In failed: ${e.javaClass.simpleName}")
+            onAuthError("Giriş yapılamadı. Lütfen tekrar dene.")
         }
     }
 }
@@ -207,7 +207,7 @@ fun signOutGoogle(
             try {
                 credentialManager.clearCredentialState(ClearCredentialStateRequest())
             } catch (e: Exception) {
-                Log.w("Auth", "Failed to clear credential state: ${e.message}")
+                Log.w("Auth", "Failed to clear credential state: ${e.javaClass.simpleName}")
             } finally {
                 try {
                     Firebase.auth.signOut()
