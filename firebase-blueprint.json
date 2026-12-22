@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, coins, unlocked skins, and control preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "nickname": { "type": "string", "description": "Display nickname (1..20 chars)." },
+        "coins": { "type": "integer", "description": "In-game coins balance." },
+        "unlockedSkinIds": { "type": "array", "description": "Bounded list of unlocked skin IDs (max 24)." },
+        "selectedSkinId": { "type": "string", "description": "Currently equipped skin ID." },
+        "selectedMapId": { "type": "string", "description": "Selected map enum name." },
+        "selectedMode": { "type": "string", "description": "Selected mode enum name." },
+        "bestScore": { "type": "integer", "description": "Highest score achieved." },
+        "wins": { "type": "integer", "description": "Total first-place wins." },
+        "totalMatches": { "type": "integer", "description": "Total matches played." },
+        "totalSwallowed": { "type": "integer", "description": "Total world objects swallowed." },
+        "soundEnabled": { "type": "boolean", "description": "Sound toggle." },
+        "vibrationEnabled": { "type": "boolean", "description": "Vibration toggle." },
+        "useJoystick": { "type": "boolean", "description": "Joystick vs free touch steering." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "nickname", "coins", "bestScore", "createdAt", "updatedAt"]
+    },
+    "MatchHistoryEntry": {
+      "title": "MatchHistoryEntry",
+      "description": "Per-user saved match result.",
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["CLASSIC", "BATTLE", "SOLO"] },
+        "mapId": { "type": "string", "enum": ["CITY", "DESERT", "JAPAN", "SNOW"] },
+        "rank": { "type": "integer" },
+        "score": { "type": "integer" },
+        "swallowed": { "type": "integer" },
+        "rivalsEaten": { "type": "integer" },
+        "coinsEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["mode", "mapId", "rank", "score", "swallowed", "rivalsEaten", "coinsEarned", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII global multiplayer leaderboard record owned by the player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Public player nickname (1..20 chars)." },
+        "bestScore": { "type": "integer", "description": "Player's highest score." },
+        "wins": { "type": "integer", "description": "Player's total wins." },
+        "totalMatches": { "type": "integer", "description": "Total matches played." },
+        "skinId": { "type": "string", "description": "Equipped skin ID for visual badge." },
+        "favoriteMap": { "type": "string", "enum": ["CITY", "DESERT", "JAPAN", "SNOW"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "bestScore", "wins", "totalMatches", "skinId", "favoriteMap", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchHistoryEntry" },
+      "description": "Owner-only match history subcollection."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Authenticated read, owner-only write global multiplayer leaderboard."
+    }
+  }
+}
